@@ -1,0 +1,25 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: voice-agent
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: voice-agent-config
+  namespace: voice-agent
+data:
+  LIVEKIT_URL: "wss://REPLACE_WITH_LIVEKIT_ENDPOINT"
+  AGENT_DISPATCH_NAME: "telecom-support"
+  LLM_PROVIDER: "azure"
+  AZURE_OPENAI_ENDPOINT: "https://REPLACE_WITH_RESOURCE.openai.azure.com/"
+  AZURE_OPENAI_DEPLOYMENT: "gpt-4o"
+  AZURE_OPENAI_FALLBACK_DEPLOYMENT: "gpt-4o-mini"
+  DEEPGRAM_MODEL: "nova-3"
+  BACKEND_MODE: "http"
+  MOCK_CRM_URL: "http://mock-crm:8001"
+  RAG_BACKEND: "chroma"
+  CHROMA_HOST: "chroma"
+  CHROMA_PORT: "8000"
+  REDIS_URL: "redis://redis:6379/0"
+  METRICS_PORT: "9464"

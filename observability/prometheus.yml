@@ -1,0 +1,10 @@
+global:
+  scrape_interval: 15s
+scrape_configs:
+  - job_name: voice-agent
+    static_configs:
+      - targets: ["agent:9464"]
+  - job_name: mock-crm
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["crm:8001"]

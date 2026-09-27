@@ -1,0 +1,116 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: telecom-agent
+  namespace: voice-agent
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: telecom-agent
+  template:
+    metadata:
+      labels:
+        app: telecom-agent
+    spec:
+      containers:
+        - name: agent
+          image: REPLACE_WITH_ACR/telecom-voice-agent:latest
+          command: ["python", "-m", "agent.main", "start"]
+          envFrom:
+            - configMapRef:
+                name: voice-agent-config
+          env:
+            - name: LIVEKIT_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: voice-agent-secrets
+                  key: livekit-api-key
+            - name: LIVEKIT_API_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: voice-agent-secrets
+                  key: livekit-api-secret
+            - name: AZURE_OPENAI_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: voice-agent-secrets
+                  key: azure-openai-api-key
+            - name: DEEPGRAM_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: voice-agent-secrets
+                  key: deepgram-api-key
+            - name: ELEVEN_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: voice-agent-secrets
+                  key: eleven-api-key
+          ports:
+            - name: health
+              containerPort: 8081
+            - name: metrics
+              containerPort: 9464
+          resources:
+            requests:
+              cpu: 500m
+              memory: 1Gi
+            limits:
+              cpu: "2"
+              memory: 2Gi
+          readinessProbe:
+            tcpSocket:
+              port: health
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: health
+            initialDelaySeconds: 20
+            periodSeconds: 20
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: telecom-agent-metrics
+  namespace: voice-agent
+spec:
+  selector:
+    app: telecom-agent
+  ports:
+    - name: metrics
+      port: 9464
+      targetPort: metrics
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: telecom-agent
+  namespace: voice-agent
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: telecom-agent
+  minReplicas: 2
+  maxReplicas: 50
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 65
+  behavior:
+    scaleUp:
+      stabilizationWindowSeconds: 30
+      policies:
+        - type: Percent
+          value: 100
+          periodSeconds: 60
+    scaleDown:
+      stabilizationWindowSeconds: 300
+      policies:
+        - type: Percent
+          value: 25
+          periodSeconds: 60

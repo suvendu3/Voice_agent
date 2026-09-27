@@ -1,0 +1,37 @@
+{
+  "annotations": {"list": []},
+  "editable": false,
+  "graphTooltip": 1,
+  "panels": [
+    {
+      "type": "timeseries", "title": "Active calls", "gridPos": {"x": 0, "y": 0, "w": 12, "h": 8},
+      "targets": [{"expr": "voice_active_calls", "legendFormat": "active"}]
+    },
+    {
+      "type": "timeseries", "title": "Calls per second", "gridPos": {"x": 12, "y": 0, "w": 12, "h": 8},
+      "targets": [{"expr": "sum by (channel, outcome) (rate(voice_calls_total[5m]))", "legendFormat": "{{channel}} / {{outcome}}"}]
+    },
+    {
+      "type": "timeseries", "title": "Tool latency P95", "gridPos": {"x": 0, "y": 8, "w": 12, "h": 8},
+      "targets": [{"expr": "histogram_quantile(0.95, sum by (le, tool) (rate(voice_tool_latency_seconds_bucket[5m])))", "legendFormat": "{{tool}}"}]
+    },
+    {
+      "type": "timeseries", "title": "STT / LLM TTFT / TTS TTFB", "gridPos": {"x": 12, "y": 8, "w": 12, "h": 8},
+      "targets": [{"expr": "histogram_quantile(0.95, sum by (le, stage) (rate(voice_stage_latency_seconds_bucket[5m])))", "legendFormat": "{{stage}} P95"}]
+    },
+    {
+      "type": "timeseries", "title": "Tool errors", "gridPos": {"x": 0, "y": 16, "w": 12, "h": 8},
+      "targets": [{"expr": "sum by (tool, status) (rate(voice_tool_calls_total{status!=\"ok\"}[5m]))", "legendFormat": "{{tool}} / {{status}}"}]
+    },
+    {
+      "type": "timeseries", "title": "Guardrail events", "gridPos": {"x": 12, "y": 16, "w": 12, "h": 8},
+      "targets": [{"expr": "sum by (kind) (rate(voice_guardrail_events_total[5m]))", "legendFormat": "{{kind}}"}]
+    }
+  ],
+  "schemaVersion": 39,
+  "tags": ["voice", "telecom", "livekit"],
+  "templating": {"list": []},
+  "time": {"from": "now-1h", "to": "now"},
+  "title": "Nova Telecom Voice Agent",
+  "uid": "nova-voice-agent"
+}

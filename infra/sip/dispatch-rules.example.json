@@ -1,0 +1,7 @@
+{
+  "comment": "Template only. Create with LiveKit Cloud/API after configuring the carrier inbound trunk.",
+  "agent_name": "telecom-support",
+  "trunk_numbers": ["+18005550100"],
+  "room_prefix": "pstn-",
+  "sip_trunk_id": "REPLACE_WITH_LIVEKIT_INBOUND_TRUNK_ID"
+}

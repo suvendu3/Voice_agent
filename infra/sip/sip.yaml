@@ -1,0 +1,10 @@
+# Local SIP service config. For production, use a public LiveKit deployment and
+# configure your carrier trunk credentials in LiveKit Cloud/API, not in this file.
+api_key: devkey
+api_secret: secret
+ws_url: ws://livekit:7880
+redis:
+  address: redis:6379
+logging:
+  level: info
+  json: true

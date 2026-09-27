@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nova Telecom Voice Agent</title>
+  <style>
+    :root{color-scheme:dark;--bg:#101318;--panel:#191e25;--line:#313946;--accent:#f5a623;--muted:#9ba7b7}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f4f5f7;font:16px system-ui,sans-serif;min-height:100vh;display:grid;place-items:center}
+    main{width:min(560px,94vw);padding:30px;background:var(--panel);border:1px solid var(--line);border-radius:20px}
+    h1{font-size:24px;margin:0 0 8px}p{color:var(--muted);line-height:1.5}
+    .row{display:flex;gap:12px;align-items:center;margin-top:22px}
+    button{border:0;border-radius:12px;padding:13px 18px;background:var(--accent);color:#171717;font-weight:700;cursor:pointer}
+    button:disabled{opacity:.45;cursor:not-allowed}#hangup{background:#454e5b;color:white}
+    #status{min-height:24px;color:var(--accent);margin-top:18px}
+    #transcript{height:180px;overflow:auto;padding:14px;background:#101318;border:1px solid var(--line);border-radius:12px;white-space:pre-wrap}
+    label{font-size:13px;color:var(--muted)}input{padding:9px;border-radius:8px;border:1px solid var(--line);background:#101318;color:white}
+    .privacy{font-size:12px}
+  </style>
+</head>
+<body>
+<main>
+  <h1>Nova Telecom Support</h1>
+  <p>Browser voice test client. Allow microphone access, then talk naturally. You can interrupt the agent.</p>
+  <label for="name">Display name</label>
+  <input id="name" value="Web caller" maxlength="80">
+  <div class="row">
+    <button id="start">Start call</button>
+    <button id="hangup" disabled>End call</button>
+  </div>
+  <div id="status" role="status">Disconnected</div>
+  <div id="transcript" aria-live="polite"></div>
+  <p class="privacy">Do not enter payment card data, CVV, UPI PIN, or OTP. This is a mock customer-support environment.</p>
+</main>
+<script type="module">
+  import { LiveKitRoom, RoomEvent, Track, createLocalAudioTrack } from "https://cdn.jsdelivr.net/npm/livekit-client/dist/livekit-client.esm.mjs";
+  const $ = id => document.getElementById(id);
+  let room;
+  function status(text){$("status").textContent=text}
+  function append(who,text){const box=$("transcript");box.textContent += `${who}: ${text}\n`;box.scrollTop=box.scrollHeight}
+  $("start").onclick = async () => {
+    $("start").disabled=true;
+    try {
+      const response=await fetch("/api/token",{method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({name:$("name").value})});
+      if(!response.ok) throw new Error((await response.json()).detail || "Token request failed");
+      const {serverUrl,participantToken,room:roomName}=await response.json();
+      room=new LiveKitRoom({adaptiveStream:true,dynacast:true});
+      room.on(RoomEvent.Connected,()=>status(`Connected to ${roomName}`));
+      room.on(RoomEvent.Disconnected,()=>{status("Disconnected");$("start").disabled=false;$("hangup").disabled=true});
+      room.on(RoomEvent.TrackSubscribed,(track)=>{if(track.kind===Track.Kind.Audio){const el=track.attach();el.autoplay=true;document.body.appendChild(el)}});
+      room.on(RoomEvent.DataReceived,(payload,participant)=>append(participant?.identity||"Agent",new TextDecoder().decode(payload)));
+      room.on(RoomEvent.TranscriptionReceived,(segments)=>segments.forEach(s=>append(s.participantIdentity||"Transcript",s.text)));
+      await room.connect(serverUrl,participantToken);
+      const mic=await createLocalAudioTrack({echoCancellation:true,noiseSuppression:true,autoGainControl:true});
+      await room.localParticipant.publishTrack(mic);
+      $("hangup").disabled=false;
+      status("Microphone connected. Say hello.");
+    } catch(e) {status(`Could not start: ${e.message}`);$("start").disabled=false}
+  };
+  $("hangup").onclick=async()=>{if(room) await room.disconnect()};
+</script>
+</body>
+</html>
